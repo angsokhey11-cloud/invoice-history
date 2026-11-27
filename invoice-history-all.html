@@ -10,13 +10,13 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261128-fast-entry1',{cache:'default'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261128-fast-entry2',{cache:'default'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
 
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
-      ? 'supabase-history-mobile-adapter.js?v=20261128-fast-entry1'
+      ? 'supabase-history-mobile-adapter.js?v=20261128-fast-entry2'
       : 'supabase-history-all-adapter.js?v=20261112-wallet1';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
@@ -78,6 +78,35 @@
     readHistoryDetailCache=function(){return null};
     saveHistoryDetailCache=function(){};
     prefetchVisibleInvoiceDetails=async function(){};
+    const started=performance.now();
+    const host=window.parent?.parent?.BBMobileOfflineWorkspaceV1||window.parent?.BBMobileOfflineWorkspaceV1;
+    const filterAtStart=historyCurrentFilterKey();
+    let initialSaved=null;
+    if(host?.currentUserId()===account){
+      const rec=await host.read('offline-history-list-v1');
+      if(host.currentUserId()===account&&rec?.value?.success&&Array.isArray(rec.value.invoices)&&historyCurrentFilterKey()===filterAtStart){
+        const f=historyAppliedFilters,q=String(f.invoiceNo||'').trim().toLowerCase(),customer=String($("customer").value||'').trim().toLowerCase();
+        const loc=String(f.locationCode||'').trim().toLowerCase(),type=String(f.invoiceType||'').trim().toLowerCase();
+        let rows=rec.value.invoices.filter(row=>{
+          const date=String(row.invoiceDate||'').slice(0,10);
+          return (!q||String(row.invoiceNo||'').toLowerCase().includes(q))&&(!customer||String(row.customer||'').toLowerCase().includes(customer))&&(!loc||String(row.locationCode||'').toLowerCase()===loc)&&(!type||String(row.invoiceType||'').toLowerCase()===type)&&(!f.dateFrom||date>=f.dateFrom)&&(!f.dateTo||date<=f.dateTo);
+        });
+        const count=Math.max(0,Number(f.recentCount)||0);
+        if(count)rows=rows.slice().sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)||String(b.invoiceNo||'').localeCompare(String(a.invoiceNo||''),undefined,{numeric:true})).slice(0,count);
+        initialSaved={filterKey:filterAtStart,invoices:rows,revision:String(rec.value.revision||'')};
+        renderInvoices(rows);
+        $("loading").textContent="Saved invoices · refreshing live data…";
+        console.info('[BB History] cached first paint ms',Math.round(performance.now()-started));
+      }
+    }
+    readHistoryDeviceCache=function(){return initialSaved};
+    if(initialSaved){
+      await loadInvoices({silent:true});
+      if($("loading").textContent==="Saved invoices · refreshing live data…")$("loading").textContent="";
+      console.info('[BB History] live refresh ms',Math.round(performance.now()-started));
+      startHistorySmartSync();
+      return;
+    }
     const showedCache=false;`);
     }
     html=html.replaceAll('Sales Database','BIG BROTHER Database');
