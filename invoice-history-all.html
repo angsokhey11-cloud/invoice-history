@@ -10,13 +10,13 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261119-preview2',{cache:'no-store'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261128-fast-entry1',{cache:'default'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
 
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
-      ? 'supabase-history-mobile-adapter.js?v=20261112-wallet1'
+      ? 'supabase-history-mobile-adapter.js?v=20261128-fast-entry1'
       : 'supabase-history-all-adapter.js?v=20261112-wallet1';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
@@ -64,6 +64,22 @@
     );
 
 
+    if(mobileScope){
+      const startup='    await populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.';
+      if(!html.includes(startup))throw Error('Mobile startup marker missing.');
+      html=html.replace(startup,'    void populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.');
+      const scopedInit='    const showedCache = renderHistoryDeviceCache();';
+      if(!html.includes(scopedInit))throw Error('Mobile cache marker missing.');
+      html=html.replace(scopedInit,`    const account=String(JSON.parse(localStorage.getItem('BB_SUPABASE_DEV_SESSION_V1')||'null')?.user?.id||'');
+    if(!account)throw Error('Signed-in account unavailable.');
+    // Never use the old unscoped list/detail caches.
+    readHistoryDeviceCache=function(){return null};
+    saveHistoryDeviceCache=function(){};
+    readHistoryDetailCache=function(){return null};
+    saveHistoryDetailCache=function(){};
+    prefetchVisibleInvoiceDetails=async function(){};
+    const showedCache=false;`);
+    }
     html=html.replaceAll('Sales Database','BIG BROTHER Database');
     html=html.replace('<title>BIG BROTHER — Invoice History Workspace</title>','<title>BIG BROTHER — Invoice History</title>');
 

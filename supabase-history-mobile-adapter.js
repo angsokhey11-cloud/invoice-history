@@ -37,8 +37,18 @@
     throw new Error('Unsupported Invoice History action: '+action);
   }
 
+  let masterRequest=null,masterAccount='',masterAt=0;
   async function historyJsonp(_url,params={}){
-    const d=await rpc('bb_invoice_history_mobile_master');
+    const account=String(readSession()?.user?.id||'');
+    if(!account)throw Error('Sign in to BIG BROTHER first.');
+    if(!masterRequest||masterAccount!==account||Date.now()-masterAt>30000){
+      masterAccount=account;masterAt=Date.now();
+      const pending=rpc('bb_invoice_history_mobile_master');
+      masterRequest=pending;
+      pending.catch(()=>{if(masterRequest===pending)masterRequest=null});
+    }
+    const d=await masterRequest;
+    if(String(readSession()?.user?.id||'')!==account)throw Error('Account changed. Reopen Invoice History.');
     const action=String(params.action||'');
     if(action==='getProducts')return d.products||[];
     if(action==='getLocations')return d.locations||[];

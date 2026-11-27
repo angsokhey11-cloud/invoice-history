@@ -1906,7 +1906,7 @@ html,body,input,select,textarea,td{font-family:Arial,Helvetica,'Noto Sans Khmer'
 
   async function enrichHistoryInvoiceLocations(invoices) {
     const rows = Array.isArray(invoices) ? invoices : [];
-    if (!rows.length) return rows;
+    if (!rows.length || rows.every(row=>String(row.locationCode||'').trim())) return rows;
 
     // Load the Master mapping once, then resolve all rows locally.
     try {
