@@ -17,7 +17,7 @@
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
       ? 'supabase-history-mobile-adapter.js?v=20261128-priority-v2'
-      : 'supabase-history-all-adapter.js?v=20261112-wallet1';
+      : 'supabase-history-all-adapter.js?v=20261128-priority-v2';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
       : 'BBHistoryAllAdapter';
@@ -64,7 +64,7 @@
     );
 
 
-    if(mobileScope){
+    {
       const startup='    await populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.';
       if(!html.includes(startup))throw Error('Mobile startup marker missing.');
       html=html.replace(startup,'    void populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.');
