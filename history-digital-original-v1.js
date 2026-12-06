@@ -5,7 +5,7 @@ const HOST='https://sjfhlaclgmkwwofzstok.supabase.co';
 const KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S';
 const BUCKET='bb-real-invoices';
 const api=()=>window.BBHistoryAdapter||window.BBHistoryMobileAdapter||window.BBHistoryAllAdapter;
-let active=null,serial=0,busy=false;
+let active=null,serial=0,busy=false,archiveBusy=false;
 const button=()=>document.getElementById('bbSaveDigitalOriginal');
 const badge=()=>document.getElementById('bbDigitalOriginalBadge');
 function eligibleLocal(invoice){
@@ -17,6 +17,7 @@ function showStatus(value){
 }
 async function refresh(invoice){
  active=invoice||null;
+ ensureArchiveButton(invoice);
  const request=++serial,btn=button();
  if(!btn)return;
  btn.hidden=true;btn.disabled=true;showStatus('');
@@ -125,6 +126,78 @@ async function save(){
   busy=false;
   if(btn){btn.textContent=original;btn.disabled=false}
  }
+}
+
+// Digital archive is separate from "Save as Digital Original". Never register
+// this file in bb_real_invoice_files or affect Pending for Scan.
+function ensureArchiveButton(invoice){
+ const anchor=button();
+ if(!anchor)return;
+ let btn=document.getElementById('bbArchiveSanghaPng');
+ if(!btn){
+  btn=document.createElement('button');
+  btn.type='button';btn.id='bbArchiveSanghaPng';
+  btn.className='history-action-btn history-save-btn';
+  btn.textContent='📎 Archive PNG for Sangha';
+  btn.addEventListener('click',archiveHistory);
+  anchor.insertAdjacentElement('afterend',btn);
+ }
+ btn.hidden=!invoice?.invoiceId;
+ btn.style.display=btn.hidden?'none':'';
+ btn.disabled=archiveBusy;
+}
+async function archiveRequest(invoice,action,image,revision){
+ const access=await auth();
+ const form=new FormData();
+ form.append('invoice_id',String(invoice.invoiceId));
+ form.append('source','history');form.append('action',action);
+ const metadata={invoiceNo:invoice.invoiceNo,invoiceDate:invoice.invoiceDate,customer:invoice.customer,currency:invoice.currency,grandTotal:invoice.grandTotal,amountPaid:invoice.amountPaid,outstanding:invoice.outstanding};
+ form.append('metadata',JSON.stringify(metadata));
+ if(revision)form.append('revision',revision);
+ if(image)form.append('image',image,'invoice.png');
+ const res=await fetch(HOST+'/functions/v1/bb-invoice-png-archive',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+access},body:form,signal:AbortSignal.timeout(25000)});
+ const result=await res.json().catch(()=>({}));
+ if(!res.ok||result.success!==true)throw Error(result.message||'Invoice PNG archive failed');
+ return result;
+}
+async function joinPages(pages){
+ if(!Array.isArray(pages)||!pages.length||pages.some(b=>!(b instanceof Blob)||b.type!=='image/png'||!b.size))throw Error('No invoice PNG available');
+ if(pages.length===1)return pages[0]; // preserve the exact source bytes
+ const bitmaps=[];
+ try{
+  for(const page of pages)bitmaps.push(await createImageBitmap(page));
+  const width=Math.max(...bitmaps.map(b=>b.width)),height=bitmaps.reduce((n,b)=>n+b.height,0);
+  if(width*height>50000000)throw Error('Invoice is too large to join into one PNG');
+  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
+  let y=0;for(const image of bitmaps){ctx.drawImage(image,0,y);y+=image.height;}
+  // All pages are copied at their original pixel dimensions. PNG is lossless.
+  return await new Promise((ok,fail)=>canvas.toBlob(b=>b?ok(b):fail(Error('Could not export PNG')),'image/png'));
+ }finally{for(const image of bitmaps)image.close();}
+}
+async function archiveHistory(){
+ if(archiveBusy||!active?.invoiceId)return;
+ const id=String(active.invoiceId),btn=document.getElementById('bbArchiveSanghaPng');
+ archiveBusy=true;if(btn){btn.disabled=true;btn.textContent='⏳ Archiving PNG…'}
+ try{
+  const result=await api().rpc('bb_sales_history_detail_by_id',{p_invoice_id:id});
+  const invoice=result?.invoice;
+  if(!invoice||String(invoice.invoiceId)!==id||String(active?.invoiceId)!==id)throw Error('Invoice changed. Reopen the correct preview.');
+  const prepared=await archiveRequest(invoice,'prepare');
+  if(!prepared.revision)throw Error('Invoice revision unavailable');
+  if(String(active?.invoiceId)!==id||!document.getElementById('detailModal')?.classList.contains('show'))throw Error('Preview is no longer open');
+  window.renderDetail(invoice);
+  if(typeof window.createHistoryInvoiceImages!=='function')throw Error('Invoice History image renderer unavailable');
+  const pages=await window.createHistoryInvoiceImages();
+  const image=await joinPages(pages);
+  if(image.size>16777216)throw Error('Invoice PNG exceeds 16 MiB');
+  if(String(active?.invoiceId)!==id)throw Error('Invoice selection changed');
+  await archiveRequest(invoice,'archive',image,prepared.revision);
+  if(btn&&String(active?.invoiceId)===id)btn.textContent='✅ PNG archived — return to Sangha';
+  const message='Saved the original-quality digital PNG. Return to Sangha and tap Get saved PNG. This did not change the real invoice or Pending for Scan.';
+  if(window.bbAlert)await window.bbAlert(message,{title:'PNG Archived'});else window.alert(message);
+ }catch(e){window.alert(e?.message||'Could not archive the digital invoice.');if(btn)btn.textContent='📎 Archive PNG for Sangha';}
+ finally{archiveBusy=false;if(btn)btn.disabled=false;}
 }
 window.BBDigitalOriginal={refresh,save};
 // Attach only AFTER the core history page has initialized. A failure in this
