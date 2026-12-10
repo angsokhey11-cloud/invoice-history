@@ -10,7 +10,7 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261119-native-print1',{cache:'no-store'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261210-desktop-buffer30',{cache:'no-store'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
     const digitalResponse=await fetch('history-digital-original-v1.js?v=20261207-sangha-png1',{cache:'no-store'});
@@ -19,7 +19,7 @@
 
 
     // Load the Supabase adapter before the legacy page scripts execute.
-    const adapter='<scr'+'ipt src="supabase-history-adapter.js?v=20261112-wallet1"></scr'+'ipt>';
+    const adapter='<scr'+'ipt src="supabase-history-adapter.js?v=20261210-desktop-buffer30"></scr'+'ipt>';
     const headClose=html.toLowerCase().indexOf('</head>');
     if(headClose<0)throw new Error('Invoice History source is missing </head>.');
     html=html.slice(0,headClose)+adapter+'\n'
@@ -60,7 +60,7 @@
       ' const loader=document.getElementById("loading");'+
       ' if(loader)loader.textContent="Cannot load invoices: "+message;'+
       ' const table=document.getElementById("invoiceBody");'+
-      ' if(table)table.innerHTML=\'<tr><td colspan="13" class="empty">Could not load Invoice History. Press Search to retry.</td></tr>\';'+
+      ' if(table)table.innerHTML=\'<tr><td colspan="13" class="empty">Could not load Invoice History. Press Refresh to retry.</td></tr>\';'+
       ' } })();'
     );
 
@@ -82,6 +82,9 @@
         '<style id="bbStandaloneHistory">.sidebar{display:none!important}.main{margin-left:0!important;width:100%!important;max-width:1500px!important;margin-right:auto!important;margin-left:auto!important}.brand{display:none!important}@media(max-width:720px){.main{width:100%!important;margin:0!important}}</style></head>');
     }
 
+    const desktopInit="    await populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.";
+    if(!html.includes(desktopInit))throw Error('Desktop history startup marker missing.');
+    html=html.replace(desktopInit,"    installHistoryDesktopBufferV3();\n    void populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.");
     html=html.replaceAll('Sales Database','BIG BROTHER Database');
     html=html.replace('<title>BIG BROTHER — Invoice History Workspace</title>','<title>BIG BROTHER — Invoice History Supabase</title>');
 

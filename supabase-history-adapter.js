@@ -22,6 +22,7 @@
       if(invoiceId)return rpc('bb_sales_history_detail_by_id',{p_invoice_id:invoiceId});
       return rpc('bb_sales_history_detail',{p_invoice_no:String(params.invoiceNo||'')});
     }
+    if(action==='invoiceDesktopSnapshot')return rpc('bb_invoice_history_desktop_snapshot_v1',{p_scope:'assigned',p_full:params.full===true});
     if(action==='invoiceList')return rpc('bb_sales_history_list',{
       p_invoice_no:String(params.invoiceNo||''),
       p_customer:String(params.customer||''),

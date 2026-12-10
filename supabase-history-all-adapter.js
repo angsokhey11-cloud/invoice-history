@@ -23,6 +23,7 @@
       return rpc('bb_invoice_history_all_detail',{p_invoice_no:String(params.invoiceNo||'')});
     }
     if(action==='invoicePage')return rpc('bb_invoice_history_all_page_v2',{p_invoice_no:String(params.invoiceNo||''),p_customer:String(params.customer||''),p_date_from:params.dateFrom||null,p_date_to:params.dateTo||null,p_invoice_type:String(params.invoiceType||''),p_location_code:String(params.locationCode||''),p_recent:!!params.recent,p_limit:params.limit||10,p_offset:params.offset||0});
+    if(action==='invoiceDesktopSnapshot')return rpc('bb_invoice_history_desktop_snapshot_v1',{p_scope:'all',p_full:params.full===true});
     if(action==='invoiceList')return rpc('bb_invoice_history_all_list',{
       p_invoice_no:String(params.invoiceNo||''),
       p_customer:String(params.customer||''),

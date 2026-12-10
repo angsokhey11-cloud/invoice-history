@@ -3313,6 +3313,124 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
    * Load newest invoices when page opens.
    */
 
+  // Desktop: two startup reads, then local filtering and local reveal only.
+  function installHistoryDesktopBufferV3(){
+    const PAGE=30;
+    const sessionId=()=>{try{return String(JSON.parse(localStorage.getItem('BB_SUPABASE_DEV_SESSION_V1')||'null')?.user?.id||'')}catch(_){return ''}};
+    const account=sessionId();if(!account)throw Error('Signed-in account unavailable.');
+    let rows=[],details=new Map(),visible=PAGE,complete=false,busy=null,epoch=0,loaded=false,refreshQueued=false;
+    const identity=r=>String(r.invoiceId||'NO:'+r.invoiceNo);
+    const valid=()=>sessionId()===account;
+    const footer=document.createElement('div');footer.style.cssText='padding:16px;text-align:center';
+    const button=document.createElement('button');button.type='button';button.className='btn btn-secondary';button.textContent='Show next 30 invoices';
+    footer.appendChild(button);$('invoiceBody').closest('.table-card').after(footer);footer.hidden=true;
+    const status=$('loading');
+    function guard(){if(valid())return true;rows=[];details.clear();footer.hidden=true;renderInvoices([]);status.textContent='Account changed. Reopen Invoice History.';return false}
+    function installRows(data,full){
+      if(!data?.success||!Array.isArray(data.invoices))throw Error('Invoice snapshot unavailable.');
+      const revision=String(data.revision||'');
+      if(historyLastRevision&&revision!==historyLastRevision)details.clear();
+      const seen=new Set(),next=[];
+      for(const raw of data.invoices){const {_bbDetail,...row}=raw,k=identity(row);if(seen.has(k))continue;seen.add(k);next.push(row);
+        if(_bbDetail&&String(_bbDetail.invoiceId)===String(row.invoiceId)&&Array.isArray(_bbDetail.items))details.set(k,{invoice:_bbDetail,revision});
+      }
+      rows=next;complete=full;loaded=true;historyLastRevision=revision;
+    }
+    function filtered(){return filterDesktopHistoryRows(rows,{...readInvoiceFilterInputs(),customer:$('customer').value})}
+    function draw(){
+      if(!guard())return;
+      const hits=filtered(),shown=hits.slice(0,visible);
+      renderInvoices(shown);
+      if(!complete&&!hits.length)$('invoiceBody').innerHTML='<tr><td colspan="13" class="empty">Searching loaded invoices. Full history is not ready yet.</td></tr>';
+      $('summaryCount').textContent=shown.length+' of '+hits.length+' matching invoices'+(complete?'':' · loaded so far');
+      footer.hidden=shown.length>=hits.length;button.disabled=false;
+      if(busy&&!complete)status.textContent='Loading full history in background…';
+    }
+    function next(){if(!guard()||footer.hidden)return;visible+=PAGE;draw()}
+    button.onclick=next;
+    let observer=null;
+    if('IntersectionObserver' in window){
+      observer=new IntersectionObserver(entries=>{if(entries.some(x=>x.isIntersecting)&&!footer.hidden)next()},{rootMargin:'80px'});
+      observer.observe(footer);
+    }
+    // Always filter the full in-memory list, not just the visible 30.
+    let filterFrame=0;
+    function apply(){historyAppliedFilters=readInvoiceFilterInputs();visible=PAGE;if(filterFrame)cancelAnimationFrame(filterFrame);filterFrame=requestAnimationFrame(()=>{filterFrame=0;draw()})}
+    applyInvoiceFilters=apply;scheduleCustomerKeywordSearch=apply;
+    for(const id of ['invoiceNo','customer'])$(id).addEventListener('input',apply);
+    for(const id of ['locationCode','dateFrom','dateTo','invoiceType','recentCount']){const input=$(id);input.addEventListener('input',apply);input.addEventListener('change',apply)}
+    clearFilters=()=>{for(const id of ['invoiceNo','customer','locationCode','dateFrom','dateTo','invoiceType','recentCount'])$(id).value='';apply()};
+    const searchButton=document.querySelector('button[onclick="applyInvoiceFilters()"]');
+    if(searchButton){searchButton.textContent='Refresh';searchButton.onclick=()=>{void loadInvoices({force:true})}}
+    readHistoryDeviceCache=()=>null;saveHistoryDeviceCache=()=>{};
+    readHistoryDetailCache=(no,id)=>valid()?details.get(String(id||'NO:'+no))||null:null;
+    saveHistoryDetailCache=(no,invoice,revision,id)=>{if(valid()&&invoice&&Array.isArray(invoice.items))details.set(String(id||invoice.invoiceId||'NO:'+no),{invoice,revision})};
+    removeHistoryDetailCache=(no,id)=>details.delete(String(id||'NO:'+no));
+    prefetchVisibleInvoiceDetails=async()=>{};
+    async function getSnapshot(full){
+      try{return await fetchApi({action:'invoiceDesktopSnapshot',full})}
+      catch(e){
+        // Older local desktop databases do not have the additive Cloud RPC.
+        // Use their existing authorized full list, never a different access scope.
+        if(!/PGRST202|could not find the function|function .* does not exist|unsupported.*action|schema cache/i.test(String(e?.message||e)))throw e;
+        const data=await fetchApi({action:'invoiceList',invoiceNo:'',customer:'',dateFrom:null,dateTo:null,invoiceType:''});
+        return {...data,_legacyFull:true};
+      }
+    }
+    async function run(initial){
+      const token=++epoch;hideError();
+      status.textContent=initial?'Loading latest 30 invoices…':'Refreshing invoice history…';
+      try{
+        if(initial){
+          const page=await getSnapshot(false);
+          if(token!==epoch||!guard())return;
+          installRows(page,!!page._legacyFull||page.hasMore===false);
+          draw();
+          if(complete)return;
+          // Yield a paint so the first 30 appear before the full RPC starts.
+          await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+        }
+        const full=await getSnapshot(true);
+        if(token!==epoch||!guard())return;
+        installRows(full,true);draw();
+      }catch(error){
+        if(token===epoch&&guard()){
+          showError((error?.message||'Could not load invoice history.')+(loaded?' Showing previously loaded rows. Refresh to retry.':''));
+          if(!loaded)renderInvoices([]);
+        }
+      }finally{if(token===epoch&&valid())status.textContent=complete?'Full history ready':loaded?'Partial history · Refresh to retry':''}
+    }
+    loadInvoices=function(options={}){
+      if(!guard())return Promise.resolve();
+      if(busy){if(options.force||!options.silent)refreshQueued=true;return busy}
+      const initial=!loaded;
+      busy=run(initial).finally(()=>{busy=null;if(refreshQueued&&valid()){refreshQueued=false;return loadInvoices({silent:true})}});
+      return busy;
+    };
+    historySmartSyncTick=async function(forceCheck=false){
+      if(busy||historySyncBusy||!guard()||document.hidden&&!forceCheck)return;
+      historySyncBusy=true;
+      try{const revision=await fetchHistoryRevision();if(!complete||revision!==historyLastRevision)await loadInvoices({silent:true})}
+      catch(e){console.warn('Invoice History revision check failed',e)}
+      finally{historySyncBusy=false}
+    };
+  }
+
+  function filterDesktopHistoryRows(rows,filters={}){
+    const norm=v=>String(v??'').trim().toLowerCase();
+    const no=norm(filters.invoiceNo),terms=norm(filters.customer).split(/\s+/).filter(Boolean),location=norm(filters.locationCode),type=norm(filters.invoiceType);
+    const from=String(filters.dateFrom||''),to=String(filters.dateTo||'');
+    const recent=Math.max(0,Number(filters.recentCount)||0);
+    const matches=rows.filter(row=>{
+      const date=String(row.invoiceDate||'').slice(0,10),customer=norm(row.customer);
+      return (!no||norm(row.invoiceNo).includes(no)||norm(row.invoiceId).includes(no))&&
+        terms.every(t=>customer.includes(t))&&(!location||norm(row.locationCode)===location)&&
+        (!from||date>=from)&&(!to||date<=to)&&(!type||norm(row.invoiceType)===type);
+    });
+    if(recent){matches.sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0)||String(b.invoiceNo||'').localeCompare(String(a.invoiceNo||''),undefined,{numeric:true}));return matches.slice(0,recent)}
+    return matches;
+  }
+
   function installHistoryProgressiveV2(offlineMode=false){
     let rows=[], details=new Map(), offset=0, more=false, busy=false, epoch=0, filterKey='', observer=null;
     const sessionId=()=>{try{return String(JSON.parse(localStorage.getItem('BB_SUPABASE_DEV_SESSION_V1')||'null')?.user?.id||'')}catch(_){return ''}};

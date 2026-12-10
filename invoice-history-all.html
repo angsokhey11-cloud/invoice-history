@@ -10,14 +10,14 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261128-priority-v2',{cache:'default'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261210-desktop-buffer30',{cache:'default'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
 
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
       ? 'supabase-history-mobile-adapter.js?v=20261128-priority-v2'
-      : 'supabase-history-all-adapter.js?v=20261128-priority-v2';
+      : 'supabase-history-all-adapter.js?v=20261210-desktop-buffer30';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
       : 'BBHistoryAllAdapter';
@@ -59,7 +59,7 @@
       ' const loader=document.getElementById("loading");'+
       ' if(loader)loader.textContent="Cannot load invoices: "+message;'+
       ' const table=document.getElementById("invoiceBody");'+
-      ' if(table)table.innerHTML=\'<tr><td colspan="13" class="empty">Could not load Invoice History. Press Search to retry.</td></tr>\';'+
+      ' if(table)table.innerHTML=\'<tr><td colspan="13" class="empty">Could not load Invoice History. Press Refresh to retry.</td></tr>\';'+
       ' } })();'
     );
 
@@ -70,7 +70,7 @@
       html=html.replace(startup,'    void populateHistoryLocationFilter();\n\n    // Show previously synced device data immediately when possible.');
       const scopedInit='    const showedCache = renderHistoryDeviceCache();';
       if(!html.includes(scopedInit))throw Error('Mobile cache marker missing.');
-      html=html.replace(scopedInit,'    installHistoryProgressiveV2(false);\n    const showedCache=false;');
+      html=html.replace(scopedInit,(mobileScope?'    installHistoryProgressiveV2(false);':'    installHistoryDesktopBufferV3();')+'\n    const showedCache=false;');
     }
     html=html.replaceAll('Sales Database','BIG BROTHER Database');
     html=html.replace('<title>BIG BROTHER — Invoice History Workspace</title>','<title>BIG BROTHER — Invoice History</title>');

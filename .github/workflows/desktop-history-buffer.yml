@@ -1,0 +1,12 @@
+name: Desktop Invoice History buffer checks
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/desktop-history-buffer.test.cjs
