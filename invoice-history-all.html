@@ -10,14 +10,14 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261210-desktop-buffer30',{cache:'default'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261214-edit-permission1',{cache:'default'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
 
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
-      ? 'supabase-history-mobile-adapter.js?v=20261128-priority-v2'
-      : 'supabase-history-all-adapter.js?v=20261210-desktop-buffer30';
+      ? 'supabase-history-mobile-adapter.js?v=20261214-edit-permission1'
+      : 'supabase-history-all-adapter.js?v=20261214-edit-permission1';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
       : 'BBHistoryAllAdapter';
@@ -41,6 +41,7 @@
         historyJsonp=adapter.historyJsonp;
         postHistoryAction=adapter.postHistoryAction;
         requireHistoryPrimaryAdmin=adapter.requirePrimaryAdmin;
+        requireHistoryEditPermission=adapter.requireEdit;
         const originalMasterLookup=historyJsonp;
         historyJsonp=async function(url,params){
           if(params?.action!=="getLocations")return originalMasterLookup(url,params);

@@ -1,0 +1,12 @@
+name: Invoice History edit permission checks
+on:
+  push:
+    paths: ['index.html','invoice-history-all.html','invoice-history-mobile.html','legacy-google-v4.6.3.html','supabase-history*-adapter.js','tests/edit-permission.test.cjs','.github/workflows/edit-permission.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node tests/edit-permission.test.cjs

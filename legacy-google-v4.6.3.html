@@ -1273,8 +1273,10 @@ html,body,input,select,textarea,td{font-family:Arial,Helvetica,'Noto Sans Khmer'
     }
   }
 
+  async function requireHistoryEditPermission(){return requireHistoryPrimaryAdmin();}
+
   async function adminEditInvoice(invoiceNo, invoiceId) {
-    if (!(await requireHistoryPrimaryAdmin())) return;
+    if (!(await requireHistoryEditPermission())) return;
     openEditInvoice(invoiceNo, invoiceId);
   }
 
@@ -2661,7 +2663,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
 
     menu.innerHTML=`
       <button type="button" role="menuitem" onclick='closeRowActions(); openDetail(${jsNo},${jsId});'>👁 <span>View</span></button>
-      <button type="button" role="menuitem" class="edit" onclick='closeRowActions(); adminEditInvoice(${jsNo},${jsId});'>🔒✏️ <span>Edit — Admin</span></button>
+      <button type="button" role="menuitem" class="edit" onclick='closeRowActions(); adminEditInvoice(${jsNo},${jsId});'>✏️ <span>Edit</span></button>
       <button type="button" role="menuitem" class="print" onclick='closeRowActions(); printInvoiceFromRow(${jsNo},${jsId});'>🖨 <span>Print A4</span></button>
       <button type="button" role="menuitem" class="print" onclick='closeRowActions(); printInvoiceFromRowA5(${jsNo},${jsId});'>🖨 <span>A5 × 2 / A4</span></button>
       <button type="button" role="menuitem" class="danger" onclick='closeRowActions(); adminDeleteInvoice(${jsNo});'>🔒🗑 <span>Delete — Admin</span></button>`;
@@ -3106,7 +3108,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
 
   async function saveEditedInvoice(){
     if(!currentEditInvoice)return;
-    if(!(await requireHistoryPrimaryAdmin()))return;
+    if(!(await requireHistoryEditPermission()))return;
 
     const payload=buildEditPayload();
 

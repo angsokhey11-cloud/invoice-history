@@ -219,13 +219,20 @@
     throw new Error('Unsupported Invoice History write action: '+action);
   }
 
-  async function requirePrimaryAdmin(){
+  async function requireEdit(){
     const d=await rpc('bb_sales_history_is_admin');
-    if(d?.authorized)return true;
-    alert('Only BIG BROTHER Admin can Edit or Delete invoices.');
+    if(d?.canEdit===true)return true;
+    alert('Invoice History Edit permission is required.');
     return false;
   }
 
-  window.BBHistoryAdapter={rpc,fetchApi,historyJsonp,postHistoryAction,requirePrimaryAdmin,ensureSession,syncInvoiceIdToSheet,retrySheetQueue,catchUpPriorCorrections};
+  async function requirePrimaryAdmin(){
+    const d=await rpc('bb_sales_history_is_admin');
+    if(d?.authorized)return true;
+    alert('Only BIG BROTHER Admin can perform this protected action.');
+    return false;
+  }
+
+  window.BBHistoryAdapter={rpc,fetchApi,historyJsonp,postHistoryAction,requirePrimaryAdmin,requireEdit,ensureSession,syncInvoiceIdToSheet,retrySheetQueue,catchUpPriorCorrections};
   setTimeout(()=>{retrySheetQueue().catch(()=>{});catchUpPriorCorrections().catch(()=>{});},1200);
 })();

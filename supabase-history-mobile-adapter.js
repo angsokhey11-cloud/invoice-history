@@ -235,15 +235,23 @@
     throw new Error('Unsupported Invoice History write action: '+action);
   }
 
+  async function requireEdit(){
+    if(READ_ONLY){alert('This Mobile Invoice view is read-only.');return false;}
+    const d=await rpc('bb_invoice_history_all_is_admin');
+    if(d?.canEdit===true)return true;
+    alert('Invoice History Edit permission is required.');
+    return false;
+  }
+
   async function requirePrimaryAdmin(){
     if(READ_ONLY){alert('This Mobile Invoice view is read-only.');return false;}
     const p=await rpc('bb_current_access_profile');
     if(p?.user?.isAdmin===true)return true;
-    alert('Only BIG BROTHER Admin can Edit or Delete invoices.');
+    alert('Only BIG BROTHER Admin can perform this protected action.');
     return false;
   }
 
-  window.BBHistoryMobileAdapter={rpc,fetchApi,historyJsonp,postHistoryAction,requirePrimaryAdmin,ensureSession,syncInvoiceIdToSheet,retrySheetQueue,catchUpPriorCorrections};
+  window.BBHistoryMobileAdapter={rpc,fetchApi,historyJsonp,postHistoryAction,requirePrimaryAdmin,requireEdit,ensureSession,syncInvoiceIdToSheet,retrySheetQueue,catchUpPriorCorrections};
   if(!READ_ONLY){
     setTimeout(()=>{retrySheetQueue().catch(()=>{});catchUpPriorCorrections().catch(()=>{});},1200);
   }
