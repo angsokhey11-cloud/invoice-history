@@ -130,7 +130,7 @@ function render(){
   if(pick){
    pick.hidden=false;
    pick.textContent='✓ '+selected.id+' selected for '+cur+' '+money(selected.amount,cur)+
-     '. Save Changes will debit this registered bank balance exactly once.'
+     '. Save Changes will debit this registered bank balance exactly once. An eligible remaining balance below 500 KHR or USD 0.10 is closed automatically; shared receipt safeguards apply.'
   }
  }
 }
