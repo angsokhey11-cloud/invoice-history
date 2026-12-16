@@ -1,0 +1,14 @@
+name: Invoice History isolated workspace regression
+on:
+  push:
+    branches: [main]
+    paths: ['index.html','supabase-history-adapter.js','tests/invoice-workspace.test.cjs','.github/workflows/invoice-workspace.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/invoice-workspace.test.cjs

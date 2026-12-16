@@ -19,7 +19,7 @@
 
 
     // Load the Supabase adapter before the legacy page scripts execute.
-    const adapter='<scr'+'ipt src="supabase-history-adapter.js?v=20261214-edit-permission1"></scr'+'ipt>';
+    const adapter='<scr'+'ipt src="supabase-history-adapter.js?v=20261216-workspace1"></scr'+'ipt>';
     const headClose=html.toLowerCase().indexOf('</head>');
     if(headClose<0)throw new Error('Invoice History source is missing </head>.');
     html=html.slice(0,headClose)+adapter+'\n'
@@ -43,6 +43,23 @@
         postHistoryAction=adapter.postHistoryAction;
         requireHistoryPrimaryAdmin=adapter.requirePrimaryAdmin;
         requireHistoryEditPermission=adapter.requireEdit;
+        const workspaceParams=new URLSearchParams(location.search);
+        if(workspaceParams.get('workspace')==='1'){
+          const id=workspaceParams.get('previewInvoiceId')||'',mode=workspaceParams.get('workspaceMode')||'view',customer=workspaceParams.get('workspaceCustomerId')||'';
+          if(!id||!['view','edit'].includes(mode)||customer&&mode==='edit')throw Error('Invalid invoice workspace');
+          loadInvoices=async()=>{};historySmartSyncTick=async()=>{};startHistorySmartSync=()=>{};
+          readHistoryDetailCache=()=>null;saveHistoryDetailCache=()=>{};
+          const data=await fetchApi({action:'invoiceDetail',invoiceId:id});
+          if(!data?.invoice||String(data.invoice.invoiceId)!==id)throw Error('Invoice workspace identity mismatch');
+          if(mode==='edit'){
+            if(!(await requireHistoryEditPermission()))throw Error('Invoice History Edit permission is required');
+            await new Promise(resolve=>setTimeout(resolve,150));
+            await openEditInvoice(data.invoice.invoiceNo,id);
+          }else{
+            $('detailModal').classList.add('show');$('detailLoading').style.display='none';$('detailContent').style.display='block';renderDetail(data.invoice);
+          }
+          return;
+        }
         const originalMasterLookup=historyJsonp;
         historyJsonp=async function(url,params){
           if(params?.action!=="getLocations")return originalMasterLookup(url,params);
@@ -58,6 +75,7 @@
     html=html.replace(initTail,
       '    startHistorySmartSync();\n  } catch(error) { console.error("Invoice History startup:",error);'+
       ' const message=String(error?.message||error);'+
+      ' if(new URLSearchParams(location.search).get("workspace")==="1"){const edit=new URLSearchParams(location.search).get("workspaceMode")==="edit";const modal=document.getElementById(edit?"editModal":"detailModal");const load=document.getElementById(edit?"editLoading":"detailLoading");modal?.classList.add("show");if(load){load.style.display="block";load.textContent=message;}return;}'+
       ' const loader=document.getElementById("loading");'+
       ' if(loader)loader.textContent="Cannot load invoices: "+message;'+
       ' const table=document.getElementById("invoiceBody");'+
@@ -109,9 +127,12 @@
     // Exact preview mode: Batch Selling Tracker already supplies the outer modal.
     // Strip Invoice History's own page/modal chrome so only the live invoice is visible.
     const exactPreviewParams=new URLSearchParams(location.search);
-    const exactPreviewMode=!!(exactPreviewParams.get('previewInvoiceNo')||exactPreviewParams.get('previewInvoiceId'));
+    const workspaceMode=exactPreviewParams.get('workspace')==='1';
+    const workspaceEdit=workspaceMode&&exactPreviewParams.get('workspaceMode')==='edit';
+    const exactPreviewMode=!!(exactPreviewParams.get('previewInvoiceNo')||exactPreviewParams.get('previewInvoiceId'))&&!workspaceEdit;
+    if(workspaceEdit){const head=html.toLowerCase().indexOf('</head>');html=html.slice(0,head)+'<style>.main,.sidebar,#floatingActionMenu,#detailModal{display:none!important}#editModal.modal.show{position:fixed!important;inset:0!important;padding:6px!important;background:#eef3f8!important}#editModal .modal-card{width:100%!important;max-width:none!important;max-height:calc(100vh - 12px)!important}</style>'+html.slice(head);}
     if(exactPreviewMode){
-      const exactHead=html.toLowerCase().lastIndexOf('</head>');
+      const exactHead=workspaceMode?html.toLowerCase().indexOf('</head>'):html.toLowerCase().lastIndexOf('</head>');
       if(exactHead<0)throw Error('Invoice History head missing for exact preview mode.');
       const exactCss='<style id="bbExactPreviewStyle">'
         +'html,body{margin:0!important;min-height:100%!important;background:#eef3f8!important;overflow:auto!important}'
@@ -131,7 +152,7 @@
     const directPreviewBody=html.toLowerCase().lastIndexOf('</body>');
     if(directPreviewBody<0)throw Error('Invoice History body closing tag missing for direct preview.');
     html=html.slice(0,directPreviewBody)
-      +'<scr'+'ipt>(function(){const p=new URLSearchParams(location.search);const no=p.get("previewInvoiceNo")||"";const id=p.get("previewInvoiceId")||"";if(!no&&!id)return;let tries=0;const timer=setInterval(()=>{tries++;if(typeof window.openDetail==="function"){clearInterval(timer);window.openDetail(no,id);return;}if(tries>=120)clearInterval(timer);},150);})();</scr'+'ipt>'
+      +'<scr'+'ipt>(function(){const p=new URLSearchParams(location.search);if(p.get("workspace")==="1")return;const no=p.get("previewInvoiceNo")||"";const id=p.get("previewInvoiceId")||"";if(!no&&!id)return;let tries=0;const timer=setInterval(()=>{tries++;if(typeof window.openDetail==="function"){clearInterval(timer);window.openDetail(no,id);return;}if(tries>=120)clearInterval(timer);},150);})();</scr'+'ipt>'
       +html.slice(directPreviewBody);
 
     // Desktop-only fitted preview. Keep the original A4 document unchanged.

@@ -5,6 +5,8 @@
   const KEY='sb_publishable_w762jR65CWwlO30fKQsYOw_6L9grx8S';
   const SESSION_KEY='BB_SUPABASE_DEV_SESSION_V1';
   let session=null;
+  const workspaceParams=new URLSearchParams(location.search),workspace=workspaceParams.get('workspace')==='1';
+  const workspaceId=workspaceParams.get('previewInvoiceId')||'',workspaceMode=workspaceParams.get('workspaceMode')||'view',workspaceCustomer=workspaceParams.get('workspaceCustomerId')||'';
 
   function readSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY)||'null')}catch(_){return null}}
   function saveSession(s){session=s||null;try{if(!s){localStorage.removeItem(SESSION_KEY);return;}if(!s.expires_at&&s.expires_in)s.expires_at=Math.floor(Date.now()/1000)+Number(s.expires_in);localStorage.setItem(SESSION_KEY,JSON.stringify(s));}catch(_){}}
@@ -19,9 +21,11 @@
     if(action==='invoiceHistoryRevision'){const d=await rpc('bb_sales_history_revision');return {success:true,revision:String(d||'0')}}
     if(action==='invoiceDetail'){
       const invoiceId=String(params.invoiceId||'').trim();
+      if(workspace){if(!workspaceId||invoiceId!==workspaceId)throw Error('Invoice workspace identity mismatch');return workspaceCustomer?rpc('bb_invoice_workspace_ar_detail_v1',{p_customer_id:workspaceCustomer,p_invoice_id:workspaceId}):rpc('bb_invoice_workspace_my_detail_v1',{p_invoice_id:workspaceId});}
       if(invoiceId)return rpc('bb_sales_history_detail_by_id',{p_invoice_id:invoiceId});
       return rpc('bb_sales_history_detail',{p_invoice_no:String(params.invoiceNo||'')});
     }
+    if(workspace)throw Error('Whole-system history loading is disabled in Invoice Workspace');
     if(action==='invoiceDesktopSnapshot')return rpc('bb_invoice_history_desktop_snapshot_v1',{p_scope:'assigned',p_full:params.full===true});
     if(action==='invoiceList')return rpc('bb_sales_history_list',{
       p_invoice_no:String(params.invoiceNo||''),
@@ -201,9 +205,10 @@
 
   async function postHistoryAction(action,_fieldName,payload){
     if(action==='updateInvoice'){
-      const result=await rpc(payload?.useRegisteredBankBalance===true
+      if(workspace&&(workspaceMode!=='edit'||workspaceCustomer||clean(payload?.invoiceId)!==workspaceId))throw Error('Invoice workspace edit access denied');
+      const result=await rpc(workspace?'bb_invoice_workspace_update_v1':(payload?.useRegisteredBankBalance===true
         ?'bb_sales_history_update_invoice_registered_wallet_v1'
-        :'bb_sales_history_update_invoice',{p_payload:payload||{}});
+        :'bb_sales_history_update_invoice'),{p_payload:payload||{}});
       const invoiceId=clean(result?.invoiceId||payload?.invoiceId);
       try{
         await syncInvoiceIdToSheet(invoiceId,'syncInvoiceCorrection');
@@ -213,8 +218,10 @@
         result.googleSheetSyncError=error?.message||String(error);
         console.warn('BIG BROTHER Google Sheet correction sync queued:',error);
       }
+      if(workspace&&result?.success===true)window.parent.postMessage({type:'bb-invoice-workspace-updated',invoiceId:workspaceId},location.origin);
       return result;
     }
+    if(workspace)throw Error('This action is not available in Invoice Workspace');
     if(action==='deleteInvoice')return rpc('bb_sales_history_delete_invoice',{p_invoice_no:String(payload?.invoiceNo||'')});
     throw new Error('Unsupported Invoice History write action: '+action);
   }
@@ -234,5 +241,5 @@
   }
 
   window.BBHistoryAdapter={rpc,fetchApi,historyJsonp,postHistoryAction,requirePrimaryAdmin,requireEdit,ensureSession,syncInvoiceIdToSheet,retrySheetQueue,catchUpPriorCorrections};
-  setTimeout(()=>{retrySheetQueue().catch(()=>{});catchUpPriorCorrections().catch(()=>{});},1200);
+  if(!workspace)setTimeout(()=>{retrySheetQueue().catch(()=>{});catchUpPriorCorrections().catch(()=>{});},1200);
 })();
