@@ -206,6 +206,8 @@
   async function postHistoryAction(action,_fieldName,payload){
     if(action==='updateInvoice'){
       if(workspace&&(workspaceMode!=='edit'||workspaceCustomer||clean(payload?.invoiceId)!==workspaceId))throw Error('Invoice workspace edit access denied');
+      if(workspace)window.parent.postMessage({type:'bb-invoice-workspace-busy',invoiceId:workspaceId,busy:true},location.origin);
+      try{
       const result=await rpc(workspace?'bb_invoice_workspace_update_v1':(payload?.useRegisteredBankBalance===true
         ?'bb_sales_history_update_invoice_registered_wallet_v1'
         :'bb_sales_history_update_invoice'),{p_payload:payload||{}});
@@ -220,6 +222,7 @@
       }
       if(workspace&&result?.success===true)window.parent.postMessage({type:'bb-invoice-workspace-updated',invoiceId:workspaceId},location.origin);
       return result;
+      }finally{if(workspace)window.parent.postMessage({type:'bb-invoice-workspace-busy',invoiceId:workspaceId,busy:false},location.origin);}
     }
     if(workspace)throw Error('This action is not available in Invoice Workspace');
     if(action==='deleteInvoice')return rpc('bb_sales_history_delete_invoice',{p_invoice_no:String(payload?.invoiceNo||'')});
