@@ -222,6 +222,11 @@
       }
       if(workspace&&result?.success===true)window.parent.postMessage({type:'bb-invoice-workspace-updated',invoiceId:workspaceId},location.origin);
       return result;
+      }catch(error){
+        if(/uq_invoices_invoice_no_customer_id/i.test(String(error?.message||''))){
+          throw new Error('Invoice No. '+String(payload?.invoiceNo||'').trim()+' already exists for this Customer. The same number is allowed for a different Customer.');
+        }
+        throw error;
       }finally{if(workspace)window.parent.postMessage({type:'bb-invoice-workspace-busy',invoiceId:workspaceId,busy:false},location.origin);}
     }
     if(workspace)throw Error('This action is not available in Invoice Workspace');
