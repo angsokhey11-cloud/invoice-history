@@ -1114,7 +1114,7 @@ html,body,input,select,textarea,td{font-family:Arial,Helvetica,'Noto Sans Khmer'
     <div id="editLoading" class="loading" style="padding:22px;">Loading invoice...</div>
     <div id="editContent" class="edit-body" style="display:none;">
       <div class="edit-grid">
-        <div class="edit-field"><label>Invoice No</label><input id="editInvoiceNo" autocomplete="off"></div>
+        <div class="edit-field"><label for="editInvoiceNo">Invoice No</label><input id="editInvoiceNo" autocomplete="off" title="Correct the paper invoice number for this customer. The internal Invoice ID stays unchanged."></div>
         <div class="edit-field"><label>Invoice Date</label><input id="editInvoiceDate" type="date"></div>
         <div class="edit-field"><label>Customer</label><input id="editCustomer" list="editCustomerOptions" autocomplete="off" oninput="syncEditCustomerSelection()"><datalist id="editCustomerOptions"></datalist></div>
         <div class="edit-field"><label>Location Code</label><select id="editLocationCode"><option value="">Select Location</option></select></div>
@@ -2859,7 +2859,11 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
   }
 
   function populateEditInvoice(invoice){
-    $("editInvoiceNo").value=invoice.invoiceNo||"";
+    const invoiceNumberField=$("editInvoiceNo");
+    invoiceNumberField.readOnly=false;
+    invoiceNumberField.disabled=false;
+    invoiceNumberField.removeAttribute("aria-disabled");
+    invoiceNumberField.value=invoice.invoiceNo||"";
     $("editInvoiceDate").value=isoDateOnly(invoice.invoiceDate);
     $("editCustomer").value=invoice.customer||"";
     $("editCustomer").dataset.customerId=invoice.customerId||"";
