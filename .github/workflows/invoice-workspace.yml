@@ -5,7 +5,7 @@ on:
     paths: ['index.html','supabase-history-adapter.js','tests/invoice-workspace.test.cjs','tests/workspace-editor-scroll.browser.cjs','legacy-google-v4.6.3.html','.github/workflows/invoice-workspace.yml']
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
