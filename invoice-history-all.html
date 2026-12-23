@@ -10,14 +10,14 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261223-cancel1',{cache:'default'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261223-cancel-photo2',{cache:'default'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
 
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
-      ? 'supabase-history-mobile-adapter.js?v=20261223-cancel1'
-      : 'supabase-history-all-adapter.js?v=20261223-cancel1';
+      ? 'supabase-history-mobile-adapter.js?v=20261223-cancel-photo2'
+      : 'supabase-history-all-adapter.js?v=20261223-cancel-photo2';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
       : 'BBHistoryAllAdapter';

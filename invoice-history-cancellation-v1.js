@@ -85,7 +85,8 @@
       if((p.walletReleases||[]).length)body+='<h3>Restore verified bank balance</h3>'+table(['Receipt','Release amount'],p.walletReleases.map(x=>[x.transactionId,x.currency+' '+fmt(x.amount)]));
       if(blockers.length)body+='<div class="warning" role="alert"><b>Cancellation blocked</b><br>'+blockers.map(esc).join('<br>')+'</div>';
       if(can){
-        body+='<div class="ok">The complete original transaction will be preserved in Cancelled Invoices. Its active stock and payment postings will be reversed, and the paper number can be reused. Any unsubmitted cash posting will be removed from expected collection; this does not itself transfer physical money.</div>'+
+        if(Number(p.originalPhotoCount)>0)body+='<div class="warning"><b>Original invoice photo</b><br>'+esc(fmt(p.originalPhotoCount))+' original or previous scan file(s) will be permanently deleted from storage after cancellation succeeds. Verification and file metadata remain in the cancellation audit.</div>';
+        body+='<div class="ok">The original transaction data will be preserved in Cancelled Invoices. Its active stock and payment postings will be reversed, and the paper number can be reused. Any unsubmitted cash posting will be removed from expected collection; this does not itself transfer physical money.</div>'+
           '<label for="bbCancelReason">Cancellation reason</label><textarea id="bbCancelReason" rows="3" maxlength="500" placeholder="Why was this invoice incorrect?"></textarea>'+
           '<label for="bbCancelNumber">Type the invoice number to confirm</label><input id="bbCancelNumber" placeholder="'+esc(p.invoiceNo)+'" autocomplete="off">'+
           '<div id="bbCancelError" role="alert" class="warning" hidden></div>'+
@@ -104,7 +105,7 @@
           const result=await rpc('bb_sales_history_cancel_invoice_v1',args);
           if(!result?.success||String(result.invoiceId)!==String(invoiceId))throw Error('Cancellation was not confirmed. Check Cancelled Invoices before retrying.');
           try{if(typeof removeHistoryDetailCache==='function')removeHistoryDetailCache(invoiceNo,invoiceId)}catch(_){}
-          $('bbCancelBody').innerHTML='<div class="ok"><b>Invoice '+esc(invoiceNo)+' cancelled.</b><br>Original stock and payment evidence is preserved. The invoice number is available for a replacement.</div><div class="actions"><button type="button" id="bbCancelDone">Done</button><button type="button" class="link" id="bbCancelView">View Cancelled Invoice</button></div>';
+          $('bbCancelBody').innerHTML='<div class="ok"><b>Invoice '+esc(invoiceNo)+' cancelled.</b><br>Original stock and payment evidence is preserved. The invoice number is available for a replacement.'+(Number(result.effects?.originalPhotoCount??p.originalPhotoCount)>0?' Original photo removal is queued; check Cancelled Invoice for cleanup status.':'')+'</div><div class="actions"><button type="button" id="bbCancelDone">Done</button><button type="button" class="link" id="bbCancelView">View Cancelled Invoice</button></div>';
           $('bbCancelDone').onclick=()=>panel.close();$('bbCancelView').onclick=()=>detail(invoiceId);
           try{if(typeof loadInvoices==='function')await loadInvoices({force:true})}catch(e){console.warn('Invoice History refresh after cancellation:',e)}
         }catch(e){
@@ -149,6 +150,7 @@
         '<h3>Original payments</h3>'+table(['Method','Amount','Bank reference'],(d.payments||[]).map(p=>[p.payment_method,String(p.currency||'')+' '+fmt(p.amount),p.transaction_id||'—']))+
         '<h3>Stock restored to original sources</h3>'+table(['Product','Qty','Original source','Location','Expiry'],stockRows(d.stockMovements,true))+
         '<h3>Cancellation record</h3>'+kv([['Stock movement',d.effects?.stockMovementId],['Stock restored',fmt(d.effects?.stockQty)],['A/R removed',String(i.currency||'')+' '+fmt(d.effects?.outstandingRemoved)]])+
+        (Number(d.photoCleanup?.total)>0?'<h3>Original invoice photo cleanup</h3>'+kv([['Permanently deleted',fmt(d.photoCleanup.deleted)+' / '+fmt(d.photoCleanup.total)],['Status',Number(d.photoCleanup.pending)>0?'Pending storage cleanup · automatic retry':'Complete · original photos deleted']])+'<p class="small">Verification and file metadata are retained in the audit.</p>':'')+
         '<div class="actions"><button id="bbArchiveBack" type="button">Back to Cancelled Invoices</button></div>';
       $('bbArchiveBack').onclick=()=>history(search,offset);
     }catch(e){if(token===serial&&panel.open)error(e)}
