@@ -21,7 +21,7 @@ function customerId(){return clean($('editCustomer')?.dataset?.customerId||curre
 function currency(){return clean($('editCurrency')?.value).toUpperCase()}
 function amount(){return method()==='Cash + Bank'?num($('editSplitBankAmount')?.value):
  method()==='Partially Paid in Bank'?num($('editAmountPaid')?.value):
- method()==='Bank'?num($('editGrandTotal')?.textContent):0}
+ method()==='Bank'?num($('editGrandTotal')?.dataset.value??$('editGrandTotal')?.textContent):0}
 function eligible(row){
  const inv=currency(),bank=clean(row.currency).toUpperCase();
  if(clean(row.invoice_currency||bank).toUpperCase()!==inv)return false;

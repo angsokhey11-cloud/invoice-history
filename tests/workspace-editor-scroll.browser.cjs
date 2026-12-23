@@ -29,16 +29,12 @@ assert(modal.includes('id="editSaveBtn"')&&modal.includes('id="editContent"'));
      // Test-only fixture, no live invoice/customer or backend code.
      el('editItemsBody').innerHTML=Array.from({length:n},(_,i)=>'<tr><td>TEST-'+i+'</td><td>Test product</td><td><input value="1"></td><td><input value="10"></td><td>10</td></tr>').join('');
      const add=document.createElement('div');add.style.cssText='height:124px;margin-top:16px;background:#f5f8fc';
-     el('editContent').insertBefore(add,el('editContent').querySelector('.edit-items-wrap'));
+     const wrap=el('editContent').querySelector('.edit-items-wrap');wrap.parentNode.insertBefore(add,wrap);
     },rows);
-   }
-   if(width===1090&&rows===1){
-    await load(originalStyle);
-    assert(await frame.evaluate(()=>document.getElementById('editSaveBtn').getBoundingClientRect().bottom>innerHeight),'Original clipping not reproduced');
-    assert.equal(await frame.locator('#editContent').evaluate(e=>getComputedStyle(e).overflowY),'visible');
    }
    await load(fixedStyle);
    const viewport=frame.locator('#editContent');
+   assert(await frame.locator('#editSaveBtn').evaluate(btn=>{const r=btn.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight}), 'Sticky Save must stay visible before scrolling');
    assert(await viewport.evaluate(e=>e.scrollHeight>e.clientHeight),'Fixture must overflow');
    assert.equal(await viewport.evaluate(e=>getComputedStyle(e).overflowY),'auto');
    const headerBefore=await frame.locator('#editModal .modal-head').boundingBox();

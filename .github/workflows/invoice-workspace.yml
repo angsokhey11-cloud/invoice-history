@@ -1,8 +1,8 @@
 name: Invoice History isolated workspace regression
 on:
   push:
-    branches: [main]
-    paths: ['index.html','supabase-history-adapter.js','tests/invoice-workspace.test.cjs','tests/workspace-editor-scroll.browser.cjs','tests/invoice-cancellation.browser.cjs','invoice-history-cancellation-v1.js','legacy-google-v4.6.3.html','.github/workflows/invoice-workspace.yml']
+    branches: [main, invoice-editor-v2-review]
+    paths: ['index.html','invoice-history-add-product-v1.js','invoice-history-registered-wallet-v1.js','tests/invoice-editor-v2.browser.cjs','supabase-history-adapter.js','tests/invoice-workspace.test.cjs','tests/workspace-editor-scroll.browser.cjs','tests/invoice-cancellation.browser.cjs','invoice-history-cancellation-v1.js','legacy-google-v4.6.3.html','.github/workflows/invoice-workspace.yml']
 jobs:
   test:
     runs-on: ubuntu-24.04
@@ -17,3 +17,4 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: node tests/workspace-editor-scroll.browser.cjs
       - run: node tests/invoice-cancellation.browser.cjs
+      - run: node tests/invoice-editor-v2.browser.cjs
