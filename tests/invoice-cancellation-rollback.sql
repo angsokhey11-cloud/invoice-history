@@ -24,10 +24,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role='admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if not public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Fixture authorization failed'; end if;
+    if not public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.purchased_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
@@ -96,10 +98,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role='admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if not public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Fixture authorization failed'; end if;
+    if not public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.zero_cost_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
@@ -168,10 +172,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role='admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if not public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Fixture authorization failed'; end if;
+    if not public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Fixture authorization failed'; end if;
     select z.* into baseline from public.bb_stock_balance_zero_cost_v1_internal() z join public.products p on p.product_code=z.product_code where z.warehouse_purchased>=1 and coalesce(p.active,true) order by z.product_code limit 1;
     p_code:=baseline.product_code;
     i:=base;
@@ -234,10 +240,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role='admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if not public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Fixture authorization failed'; end if;
+    if not public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.purchased_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
@@ -308,10 +316,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role='admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if not public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Fixture authorization failed'; end if;
+    if not public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.purchased_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
@@ -386,10 +396,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role='admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if not public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Fixture authorization failed'; end if;
+    if not public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.purchased_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
@@ -477,10 +489,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role<>'admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Non-admin fixture authorization failed'; end if;
+    if public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Non-admin fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.purchased_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
@@ -548,10 +562,12 @@ begin
     select au.user_id into u from public.app_users au join public.app_user_location_access l on l.user_id=au.user_id join public.app_user_module_access m on m.user_id=au.user_id
       where au.active and au.role<>'admin' and l.location_code=base.location_code and m.module_key='invoice_history' and m.can_view limit 1;
     -- Temporary permission fixture; rolled back with every other test write.
-    update public.app_user_module_access set can_approve=true where user_id=u and module_key='invoice_history';
+    insert into public.app_user_module_access(user_id,module_key,can_view,can_create,can_edit,can_approve)
+      values(u,'action.invoice-history-cancel',true,false,false,true)
+      on conflict(user_id,module_key) do update set can_approve=true;
     perform set_config('request.jwt.claim.sub',u::text,true);
     perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated')::text,true);
-    if public.bb_is_admin() or not public.bb_has_module_access('invoice_history','approve') then raise exception 'Non-admin fixture authorization failed'; end if;
+    if public.bb_is_admin() or not public.bb_has_module_access('action.invoice-history-cancel','approve') then raise exception 'Non-admin fixture authorization failed'; end if;
     select z.* into baseline from public.stock_batch_items z join public.products p on p.product_code=z.product_code
       where z.batch_id=base.batch_id and z.purchased_pending_qty_snapshot>=1 and coalesce(p.track_stock,true)
       order by z.product_code limit 1;
