@@ -3,6 +3,7 @@ const {chromium}=require('playwright');
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const raw=read('legacy-google-v4.6.3.html');
 const html=raw.replace(/<script\b[^>]*\bsrc=["'][^"']+["'][^>]*>\s*<\/script>/gi,'')
+ .replace('if (window.top === window.self && !bbExactPreview)', 'if (false && window.top === window.self && !bbExactPreview)')
  .replace(/\(async function initializeInvoiceHistory\(\) \{[\s\S]*?\}\)\(\);/,'/* no live initialization in fixture */');
 const fixtures=[
  {productCode:'A1',productName:'Ausfresh Milk 2L',availableQty:20,purchasedAvailableQty:12,zeroCostAvailableQty:8,priceUSD:3.9,priceKHR:16000,unit:'btl'},
@@ -19,10 +20,11 @@ const fixtures=[
   page.on('pageerror',e=>errors.push(e.message));page.on('dialog',async d=>{dialogs.push(d.message());await d.dismiss()});
   await page.route('**/*',r=>r.request().url()==='http://editor.test/'?r.fulfill({contentType:'text/html',body:html}):r.abort());
   await page.goto('http://editor.test/');
+  assert.equal(await page.evaluate(()=>typeof window.openEditInvoice),'function',errors.join('; '));
   await page.evaluate(({fixtures})=>{
    window.__calls=[];window.__payloads=[];
    window.BBProductOrder={ready:()=>Promise.resolve(),compare:(a,b)=>['B2','B1','A1','L1'].indexOf(a.productCode)-['B2','B1','A1','L1'].indexOf(b.productCode)};
-   window.BBHistoryAdapter={rpc:async(name,args)=>{window.__calls.push({name,args});if(name==='bb_sales_history_edit_product_catalog')return{products:fixtures};throw Error(name)}};
+   window.BBHistoryAdapter={rpc:async(name,args)=>{window.__calls.push({name,args});if(name==='bb_sales_history_edit_product_catalog')return{products:fixtures};if(name==='bb_customer_bank_balance_list_v2')return[{transaction_id:'BANK-TEST-1',remaining_amount:200000,currency:'KHR',invoice_currency:'KHR',bank_name:'ABA'}];throw Error(name)}};
    getHistoryInvoice=async(no,id)=>({invoiceNo:no,invoiceId:id,invoiceDate:'2026-12-23',customer:'Test Shop',customerId:'TEST-CUST',locationCode:'PP-01',salesperson:'Test Staff',paymentMethod:'Credit',currency:'KHR',exchangeRate:4060,discount:0,amountPaid:0,grandTotal:168000,outstanding:168000,items:[{lineId:'LINE-1',productCode:'L1',exactProductCode:'L1',productName:'Original Milk',qty:96,price:1750,unit:'btl',stockAllocation:[{source:'PURCHASED',qty:96}]}]});
    populateEditLocationSelect=async()=>{document.getElementById('editLocationCode').innerHTML='<option value="PP-01">PP-01</option>'};
    populateEditCustomerOptions=async()=>{};
@@ -32,6 +34,7 @@ const fixtures=[
    postHistoryAction=async(...args)=>{window.__payloads.push(args);throw Error('No write allowed in fixture')};
   },{fixtures});
   await page.addScriptTag({path:path.join(__dirname,'../invoice-history-add-product-v1.js')});
+  await page.addScriptTag({path:path.join(__dirname,'../invoice-history-registered-wallet-v1.js')});
   await page.evaluate(()=>openEditInvoice('INV-TEST','ID-TEST'));
   await page.waitForFunction(()=>document.getElementById('editAddProductStockLabel')?.textContent==='3 available');
   const name=page.locator('#editItemsBody .edit-name').first();assert.equal(await name.innerText(),'Original Milk');assert.equal(await page.locator('#editItemsBody tr').first().locator('.edit-removal-badge').isVisible(),false);
@@ -67,6 +70,16 @@ const fixtures=[
   assert.match(await page.evaluate(()=>window.__confirmation),/Stock: rebuild/);
   assert.match(await page.evaluate(()=>window.__confirmation),/168,000 ៛ → 166,250 ៛/);
   assert.equal(await page.evaluate(()=>window.__payloads.length),0);
+  await page.locator('#editPaymentMethod').selectOption('Bank');
+  const use=page.locator('#bbInvoiceBankRows .bb-wallet-use');
+  await use.waitFor();assert(await use.isEnabled(),'Formatted KHR total must remain a numeric wallet amount');
+  await use.click();
+  let bankPayload=await page.evaluate(()=>buildEditPayload());
+  assert.equal(bankPayload.useRegisteredBankBalance,true);
+  assert.equal(bankPayload.registeredBankTransactionId,'BANK-TEST-1');
+  await page.locator('#editItemsBody .edit-item-qty').first().fill('94');
+  assert.equal((await page.evaluate(()=>buildEditPayload())).useRegisteredBankBalance,undefined);
+  await page.locator('#editPaymentMethod').selectOption('Credit');
   await search.click();await search.fill('Ausfresh');await page.keyboard.press('Escape');
   assert(await page.locator('#editModal').isVisible(),'Escape must close picker only');
   assert(!(await page.locator('#editAddProductPicker').isVisible()));
