@@ -953,6 +953,7 @@ html,body,input,select,textarea,td{font-family:Arial,Helvetica,'Noto Sans Khmer'
 /* Empty shipping detail: widen Bill To but retain the invoice information on the right. */
 .history-final-invoice .history-final-bill-row.history-final-no-shipping{grid-template-columns:minmax(0,1fr) 205px!important}
 </style>
+<script src="invoice-history-cancellation-v1.js?v=20261223-cancel1"></script>
 </head>
 
 <body>
@@ -1046,6 +1047,7 @@ html,body,input,select,textarea,td{font-family:Arial,Helvetica,'Noto Sans Khmer'
 
     <div class="summary">
       <div id="summaryCount" class="summary-count">0 invoices</div>
+      <button class="btn btn-secondary" id="bbCancelArchiveBtn" hidden type="button" onclick="window.BBInvoiceCancellation?.history()">Cancelled Invoices</button>
       <div id="loading" class="loading"></div>
     </div>
 
@@ -1280,9 +1282,9 @@ html,body,input,select,textarea,td{font-family:Arial,Helvetica,'Noto Sans Khmer'
     openEditInvoice(invoiceNo, invoiceId);
   }
 
-  async function adminDeleteInvoice(invoiceNo) {
-    if (!(await requireHistoryPrimaryAdmin())) return;
-    deleteInvoiceFromHistory(invoiceNo);
+  async function cancelInvoiceFromHistory(invoiceNo,invoiceId) {
+    if (!window.BBInvoiceCancellation) { alert("Cancel Invoice is not ready. Refresh Invoice History."); return; }
+    await window.BBInvoiceCancellation.start(invoiceNo,invoiceId);
   }
 
   async function fetchApi(params) {
@@ -2666,7 +2668,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
       <button type="button" role="menuitem" class="edit" onclick='closeRowActions(); adminEditInvoice(${jsNo},${jsId});'>✏️ <span>Edit</span></button>
       <button type="button" role="menuitem" class="print" onclick='closeRowActions(); printInvoiceFromRow(${jsNo},${jsId});'>🖨 <span>Print A4</span></button>
       <button type="button" role="menuitem" class="print" onclick='closeRowActions(); printInvoiceFromRowA5(${jsNo},${jsId});'>🖨 <span>A5 × 2 / A4</span></button>
-      <button type="button" role="menuitem" class="danger" onclick='closeRowActions(); adminDeleteInvoice(${jsNo});'>🔒🗑 <span>Delete — Admin</span></button>`;
+${stableId&&window.BBInvoiceCancellation?.canCancel()? `      <button type="button" role="menuitem" class="danger" onclick='closeRowActions(); cancelInvoiceFromHistory(${jsNo},${jsId});'><span>Cancel Invoice</span></button>` : ''}`;
 
     menu.classList.add("show");
     menu.setAttribute("aria-hidden","false");
@@ -3260,20 +3262,6 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
       btn.disabled=false;
       btn.innerHTML=old;
     }
-  }
-
-  async function deleteInvoiceFromHistory(invoiceNo){
-    const deleteMessage="This will remove the invoice, its Invoice Item row, and related Payment/Return rows.\n\nType the Invoice No. to confirm:\n"+invoiceNo;
-    const typed=window.bbPrompt
-      ? await window.bbPrompt(deleteMessage,{title:"Delete Invoice",okText:"Continue",cancelText:"Cancel",placeholder:invoiceNo})
-      : prompt("DELETE INVOICE\n\n"+deleteMessage);
-    if(typed===null)return;if(String(typed).trim().toLowerCase()!==String(invoiceNo).trim().toLowerCase()){alert("Invoice No. did not match. Nothing was deleted.");return;}
-    const finalMessage="Permanently delete "+invoiceNo+"?";
-    const finalOk=window.bbConfirm
-      ? await window.bbConfirm(finalMessage,{title:"Final Confirmation",okText:"Delete Invoice",cancelText:"Cancel"})
-      : confirm("Final confirmation: "+finalMessage);
-    if(!finalOk)return;
-    try{await postHistoryAction("deleteInvoice","deleteData",{invoiceNo,adminCode:historyPrimaryAdminCode});await loadInvoices();alert("Delete request for "+invoiceNo+" was sent to Sales Database.");}catch(error){alert("Could not delete invoice.\n\n"+(error.message||"Please try again."));}
   }
 
   function closeEditInvoice(){$("editModal").classList.remove("show");currentEditInvoice=null;currentEditOriginalInvoiceNo="";}

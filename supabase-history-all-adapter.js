@@ -216,7 +216,7 @@
       }
       return result;
     }
-    if(action==='deleteInvoice')return rpc('bb_sales_history_delete_invoice',{p_invoice_no:String(payload?.invoiceNo||'')});
+    if(action==='deleteInvoice')throw new Error('Permanent deletion is disabled. Use Cancel Invoice.');
     throw new Error('Unsupported Invoice History write action: '+action);
   }
 
