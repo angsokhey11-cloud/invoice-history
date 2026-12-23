@@ -2,7 +2,7 @@ name: Invoice History isolated workspace regression
 on:
   push:
     branches: [main]
-    paths: ['index.html','supabase-history-adapter.js','tests/invoice-workspace.test.cjs','.github/workflows/invoice-workspace.yml']
+    paths: ['index.html','supabase-history-adapter.js','tests/invoice-workspace.test.cjs','tests/workspace-editor-scroll.browser.cjs','legacy-google-v4.6.3.html','.github/workflows/invoice-workspace.yml']
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -12,3 +12,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/invoice-workspace.test.cjs
+
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/workspace-editor-scroll.browser.cjs
