@@ -93,7 +93,7 @@ const fixtures=[
   assert.equal(await page.locator('#editGrandTotal').textContent(),'$361.90');
   await method.selectOption('Cash + Bank');assert.equal(await cash.inputValue(),'361.90');
   await cash.fill('100');assert.equal(await bank.inputValue(),'261.90');
-  split=await page.evaluate(()=>buildEditPayload());assert.equal(Math.round((split.splitCashAmount+split.splitBankAmount-split.grandTotal)*100),0);
+  split=await page.evaluate(()=>buildEditPayload());assert(Math.abs(split.splitCashAmount+split.splitBankAmount-split.grandTotal)<0.005);
   await method.selectOption('Credit');await page.locator('#editCurrency').selectOption('KHR');
   await page.locator('#editItemsBody .edit-item-price').first().fill('1750');
   await search.click();await search.fill('Ausfresh');await page.keyboard.press('Escape');
