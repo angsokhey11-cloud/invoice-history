@@ -6,6 +6,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,7 +15,10 @@ jobs:
       - run: node tests/invoice-workspace.test.cjs
 
       - run: npm install --no-save --no-package-lock playwright@1.51.1
-      - run: npx playwright install --with-deps chromium
+      - name: Prepare Chromium
+        run: |
+          npx playwright install chromium
+          node -e 'const {chromium}=require("playwright");chromium.launch({headless:true}).then(b=>b.close()).catch(()=>process.exit(1))' || npx playwright install-deps chromium
       - run: node tests/workspace-editor-scroll.browser.cjs
       - run: node tests/invoice-cancellation.browser.cjs
       - run: node tests/invoice-editor-v2.browser.cjs
