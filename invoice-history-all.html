@@ -10,14 +10,14 @@
 <script>
 (async function(){
   try{
-    const r=await fetch('legacy-google-v4.6.3.html?v=20261223-editor-v2',{cache:'default'});
+    const r=await fetch('legacy-google-v4.6.3.html?v=20261223-editor-v2-split1',{cache:'default'});
     if(!r.ok)throw new Error('Could not load Invoice History source.');
     let html=await r.text();
 
     const mobileScope=new URLSearchParams(location.search).get('mobileScope')==='1';
     const adapterFile=mobileScope
-      ? 'supabase-history-mobile-adapter.js?v=20261223-editor-v2'
-      : 'supabase-history-all-adapter.js?v=20261223-editor-v2';
+      ? 'supabase-history-mobile-adapter.js?v=20261223-editor-v2-split1'
+      : 'supabase-history-all-adapter.js?v=20261223-editor-v2-split1';
     const adapterObject=mobileScope
       ? 'BBHistoryMobileAdapter'
       : 'BBHistoryAllAdapter';
@@ -107,7 +107,7 @@
     const walletBody=html.toLowerCase().lastIndexOf('</body>');
     if(walletBody<0)throw Error('Invoice History closing body is missing for bank wallet picker.');
     html=html.slice(0,walletBody)
-      +'<scr'+'ipt src="invoice-history-registered-wallet-v1.js?v=20261223-editor-v2"></scr'+'ipt>'
+      +'<scr'+'ipt src="invoice-history-registered-wallet-v1.js?v=20261223-editor-v2-split1"></scr'+'ipt>'
       +'<scr'+'ipt src="invoice-history-payment-correction-v1.js?v=20261118-pc4"></scr'+'ipt>'
       +html.slice(walletBody);
 

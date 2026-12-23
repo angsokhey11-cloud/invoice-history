@@ -80,6 +80,22 @@ const fixtures=[
   await page.locator('#editItemsBody .edit-item-qty').first().fill('94');
   assert.equal((await page.evaluate(()=>buildEditPayload())).useRegisteredBankBalance,undefined);
   await page.locator('#editPaymentMethod').selectOption('Credit');
+  // Full currency display must never enter arithmetic in Cash + Bank.
+  const method=page.locator('#editPaymentMethod'),cash=page.locator('#editSplitCashAmount'),bank=page.locator('#editSplitBankAmount');
+  await method.selectOption('Cash + Bank');assert.equal(await cash.inputValue(),'164500.00');
+  await bank.fill('50000');assert.equal(await cash.inputValue(),'114500.00');
+  await cash.fill('100000');assert.equal(await bank.inputValue(),'64500.00');
+  let split=await page.evaluate(()=>buildEditPayload());
+  assert.equal(split.splitCashAmount+split.splitBankAmount,split.grandTotal);
+  await method.selectOption('Credit');
+  await page.locator('#editCurrency').selectOption('USD');
+  await page.locator('#editItemsBody .edit-item-price').first().fill('3.85');
+  assert.equal(await page.locator('#editGrandTotal').textContent(),'$361.90');
+  await method.selectOption('Cash + Bank');assert.equal(await cash.inputValue(),'361.90');
+  await cash.fill('100');assert.equal(await bank.inputValue(),'261.90');
+  split=await page.evaluate(()=>buildEditPayload());assert.equal(Math.round((split.splitCashAmount+split.splitBankAmount-split.grandTotal)*100),0);
+  await method.selectOption('Credit');await page.locator('#editCurrency').selectOption('KHR');
+  await page.locator('#editItemsBody .edit-item-price').first().fill('1750');
   await search.click();await search.fill('Ausfresh');await page.keyboard.press('Escape');
   assert(await page.locator('#editModal').isVisible(),'Escape must close picker only');
   assert(!(await page.locator('#editAddProductPicker').isVisible()));

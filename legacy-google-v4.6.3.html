@@ -3043,7 +3043,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
     if(!select)return;
     const previous=String(select.dataset.previousMethod||currentEditInvoice?.paymentMethod||"");
     const next=String(select.value||"");
-    const grand=Math.max(0,numberValue($("editGrandTotal")?.textContent));
+    const grand=Math.max(0,numberValue($("editGrandTotal")?.dataset.value??$("editGrandTotal")?.textContent));
 
     if(next==="Cash + Bank"&&previous!=="Cash + Bank"){
       if(previous==="Bank"||previous==="Partially Paid in Bank"){
@@ -3062,7 +3062,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
 
   function syncEditSplitFrom(source){
     if(String($("editPaymentMethod")?.value||"")!=="Cash + Bank")return;
-    const grand=Math.max(0,numberValue($("editGrandTotal")?.textContent));
+    const grand=Math.max(0,numberValue($("editGrandTotal")?.dataset.value??$("editGrandTotal")?.textContent));
     const cashInput=$("editSplitCashAmount");
     const bankInput=$("editSplitBankAmount");
 
@@ -3605,7 +3605,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
 
 <div id="floatingActionMenu" class="floating-action-menu" role="menu" aria-hidden="true"></div>
 
-<script src="invoice-history-add-product-v1.js?v=20261223-editor-v2"></script>
+<script src="invoice-history-add-product-v1.js?v=20261223-editor-v2-split1"></script>
 
 </body>
 </html>
