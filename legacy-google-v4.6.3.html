@@ -2746,6 +2746,7 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
     menu.style.top="-9999px";
 
     requestAnimationFrame(()=>{
+      if(!menu.classList.contains("show")||menu.dataset.invoiceId!==stableId)return;
       const rect=button.getBoundingClientRect();
       const menuWidth=menu.offsetWidth||202;
       const menuHeight=menu.offsetHeight||180;
@@ -2773,7 +2774,11 @@ ${getHistoryInvoiceA4PrintFixCss()}</style></head><body>${invoice.outerHTML}</bo
     closeRowActions();
   });
   window.addEventListener("resize",closeRowActions);
-  window.addEventListener("scroll",closeRowActions,true);
+  window.addEventListener("scroll",event=>{
+    const menu=document.getElementById("floatingActionMenu");
+    if(event.target===menu||event.target instanceof Node&&menu?.contains(event.target))return;
+    closeRowActions();
+  },true);
 
   async function getHistoryInvoice(invoiceNo,invoiceId){
     const data=await fetchApi({
